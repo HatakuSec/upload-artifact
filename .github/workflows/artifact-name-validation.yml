@@ -1,0 +1,44 @@
+name: Artifact Name Validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        artifact_name:
+          - '../hataku-traversal'
+          - 'a/../../hataku-traversal'
+          - 'x/y'
+          - 'x\y'
+          - '.'
+          - '..'
+          - '%2e%2e%2fhataku-traversal'
+          - 'normal-name'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create file
+        run: |
+          mkdir -p payload
+          echo "marker for ${{ matrix.artifact_name }}" > payload/file.txt
+
+      - name: Upload artifact with suspicious name
+        id: upload
+        uses: actions/upload-artifact@v7
+        continue-on-error: true
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: payload/file.txt
+
+      - name: Show result
+        run: |
+          echo "artifact_name=${{ matrix.artifact_name }}"
+          echo "upload_outcome=${{ steps.upload.outcome }}"
